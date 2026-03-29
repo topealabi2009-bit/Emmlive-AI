@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EmmLive AI — Real-Time Speech Translator</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --c-bg:#06080F;--c-surface:#0D1221;--c-card:rgba(255,255,255,0.045);
+  --c-border:rgba(255,255,255,0.07);--c-border-a:rgba(99,179,237,0.35);
+  --c-text-1:#EEF2FF;--c-text-2:#8896B3;--c-text-3:#3D4F6E;
+  --c-cyan:#63B3ED;--c-indigo:#818CF8;--c-violet:#A78BFA;
+  --c-green:#34D399;--c-amber:#FBBF24;--c-red:#F87171;--c-pink:#F472B6;
+  --grad-a:linear-gradient(135deg,#63B3ED,#818CF8);
+  --grad-b:linear-gradient(135deg,#818CF8,#A78BFA);
+  --grad-c:linear-gradient(135deg,#34D399,#63B3ED);
+  --glow-a:0 0 40px rgba(99,179,237,0.18);--glow-b:0 0 60px rgba(129,140,248,0.12);
+  --r-sm:8px;--r-md:16px;--r-lg:24px;--r-xl:32px;
+  --font-d:'Syne',sans-serif;--font-b:'Inter',sans-serif;
+  --ease:all 0.28s cubic-bezier(0.4,0,0.2,1);
+}
+[data-theme=light]{
+  --c-bg:#F5F7FF;--c-surface:#ECEEFF;--c-card:rgba(255,255,255,0.75);
+  --c-border:rgba(100,120,200,0.12);--c-border-a:rgba(99,179,237,0.4);
+  --c-text-1:#0D1221;--c-text-2:#3D4F6E;--c-text-3:#8896B3;
+  --glow-a:0 0 40px rgba(99,179,237,0.1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font-b);background:var(--c-bg);color:var(--c-text-1);min-height:100vh;overflow-x:hidden;transition:background .4s,color .4s}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 55% 45% at 15% 15%,rgba(99,179,237,0.07) 0%,transparent 60%),
+    radial-gradient(ellipse 50% 55% at 85% 85%,rgba(167,139,250,0.07) 0%,transparent 60%),
+    radial-gradient(ellipse 35% 35% at 55% 50%,rgba(52,211,153,0.04) 0%,transparent 50%);}
+.glass{background:var(--c-card);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--c-border);border-radius:var(--r-lg);}
+.glass-sm{background:var(--c-card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--c-border);border-radius:var(--r-md);}
+.app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+.hdr{position:sticky;top:0;z-index:100;background:rgba(6,8,15,0.55);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);border-bottom:1px solid var(--c-border);height:64px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;transition:background .3s;}
+[data-theme=light] .hdr{background:rgba(245,247,255,0.6);}
+.hdr-l{display:flex;align-items:center;gap:12px}
+.logo-orb{width:38px;height:38px;border-radius:11px;background:var(--grad-a);display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 0 24px rgba(99,179,237,0.35);}
+.logo-name{font-family:var(--font-d);font-size:17px;font-weight:800;background:var(--grad-a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-.4px;}
+.logo-sub{font-size:10px;color:var(--c-text-3);letter-spacing:.5px}
+.hdr-r{display:flex;align-items:center;gap:10px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid;transition:var(--ease)}
+.chip-free{color:var(--c-amber);border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.08)}
+.chip-paid{color:var(--c-green);border-color:rgba(52,211,153,.3);background:rgba(52,211,153,.08)}
+.chip-dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+.uses-pill{padding:5px 11px;border-radius:20px;font-size:12px;color:var(--c-text-2);border:1px solid var(--c-border);background:var(--c-card)}
+.uses-pill b{color:var(--c-text-1)}
+.ibtn{width:36px;height:36px;border-radius:9px;border:1px solid var(--c-border);background:var(--c-card);color:var(--c-text-2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;transition:var(--ease);backdrop-filter:blur(10px)}
+.ibtn:hover{border-color:var(--c-border-a);color:var(--c-text-1);box-shadow:var(--glow-a)}
+.pbtn{padding:7px 16px;border-radius:20px;border:1px solid var(--c-border);background:var(--c-card);color:var(--c-text-2);font-size:13px;font-family:var(--font-b);font-weight:500;cursor:pointer;transition:var(--ease)}
+.pbtn:hover{color:var(--c-text-1);border-color:var(--c-border-a)}
+.btn-grad{padding:12px 28px;border-radius:var(--r-md);border:none;background:var(--grad-a);color:#000;font-weight:700;font-size:14px;font-family:var(--font-b);cursor:pointer;transition:var(--ease);box-shadow:0 4px 20px rgba(99,179,237,.3);letter-spacing:.2px}
+.btn-grad:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(99,179,237,.4)}
+.btn-grad:active{transform:translateY(0)}
+.btn-outline{padding:11px 26px;border-radius:var(--r-md);border:1px solid var(--c-border-a);background:transparent;color:var(--c-cyan);font-weight:600;font-size:14px;font-family:var(--font-b);cursor:pointer;transition:var(--ease)}
+.btn-outline:hover{background:rgba(99,179,237,.06);box-shadow:var(--glow-a)}
+.btn-success{padding:7px 15px;border-radius:var(--r-sm);border:1px solid rgba(52,211,153,.3);background:rgba(52,211,153,.08);color:var(--c-green);font-weight:600;font-size:13px;font-family:var(--font-b);cursor:pointer;transition:var(--ease)}
+.btn-success:hover{background:rgba(52,211,153,.15)}
+.btn-danger{padding:7px 15px;border-radius:var(--r-sm);border:1px solid rgba(248,113,113,.3);background:rgba(248,113,113,.08);color:var(--c-red);font-weight:600;font-size:13px;font-family:var(--font-b);cursor:pointer;transition:var(--ease)}
+.btn-danger:hover{background:rgba(248,113,113,.15)}
+.btn-neutral{padding:7px 15px;border-radius:var(--r-sm);border:1px solid var(--c-border);background:var(--c-card);color:var(--c-text-2);font-weight:500;font-size:13px;font-family:var(--font-b);cursor:pointer;transition:var(--ease)}
+.btn-neutral:hover{color:var(--c-text-1);border-color:var(--c-border-a)}
+.btn-w100{width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+.main{flex:1;padding:32px 24px 44px;max-width:1080px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:24px}
+.hero{display:flex;flex-direction:column;align-items:center;gap:26px;padding:44px 32px 36px}
+.hero-title{font-family:var(--font-d);font-size:clamp(20px,3vw,28px);font-weight:800;text-align:center;letter-spacing:-.5px;line-height:1.3}
+.hero-title span{background:var(--grad-a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.lang-strip{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;max-width:580px}
+.lchip{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:20px;border:1px solid var(--c-border);background:var(--c-card);cursor:pointer;font-size:13px;font-weight:500;color:var(--c-text-2);transition:var(--ease);user-select:none}
+.lchip:hover{border-color:var(--c-border-a);color:var(--c-text-1);background:rgba(99,179,237,.05)}
+.lchip.on{border-color:var(--c-cyan);color:var(--c-cyan);background:rgba(99,179,237,.08);box-shadow:0 0 14px rgba(99,179,237,.1)}
+.lchip-flag{font-size:15px}
+.mic-wrap{position:relative;width:150px;height:150px;display:flex;align-items:center;justify-content:center}
+.mic-ring{position:absolute;border-radius:50%;border:1.5px solid rgba(99,179,237,.15);animation:rp 2.4s ease-in-out infinite}
+.mic-ring:nth-child(1){width:100%;height:100%;animation-delay:0s}
+.mic-ring:nth-child(2){width:130%;height:130%;animation-delay:.5s}
+.mic-ring:nth-child(3){width:160%;height:160%;animation-delay:1s}
+@keyframes rp{0%,100%{opacity:0;transform:scale(.9)}50%{opacity:.45;transform:scale(1)}}
+.mic-ring.on{border-color:rgba(99,179,237,.55);animation:rpa 1.1s ease-in-out infinite}
+@keyframes rpa{0%,100%{opacity:.2;transform:scale(.94)}50%{opacity:.9;transform:scale(1.06)}}
+.mic-btn{position:relative;z-index:2;width:94px;height:94px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(145deg,#0D1628,#1B2846);display:flex;align-items:center;justify-content:center;transition:var(--ease);box-shadow:0 0 0 2.5px rgba(99,179,237,.15),0 8px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.04)}
+.mic-btn:hover{transform:scale(1.06);box-shadow:0 0 0 2.5px rgba(99,179,237,.35),0 12px 38px rgba(0,0,0,.5),0 0 36px rgba(99,179,237,.15)}
+.mic-btn.on{background:linear-gradient(145deg,rgba(99,179,237,.22),rgba(129,140,248,.22));box-shadow:0 0 0 2.5px rgba(99,179,237,.45),0 12px 38px rgba(0,0,0,.4),0 0 50px rgba(99,179,237,.22);animation:mp 1.6s ease-in-out infinite}
+@keyframes mp{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+.mic-icon{font-size:34px;filter:drop-shadow(0 0 7px rgba(99,179,237,.3));transition:var(--ease)}
+.mic-btn.on .mic-icon{filter:drop-shadow(0 0 12px rgba(99,179,237,.65))}
+.status-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--c-text-2);flex-wrap:wrap;justify-content:center}
+.wv{display:flex;align-items:center;gap:2.5px;height:28px}
+.wv-b{width:3px;border-radius:3px;background:var(--c-cyan);height:3px;transition:height .1s}
+.wv.on .wv-b:nth-child(1){animation:wa .75s ease-in-out infinite 0s}
+.wv.on .wv-b:nth-child(2){animation:wa .75s ease-in-out infinite .07s}
+.wv.on .wv-b:nth-child(3){animation:wa .75s ease-in-out infinite .14s}
+.wv.on .wv-b:nth-child(4){animation:wa .75s ease-in-out infinite .21s}
+.wv.on .wv-b:nth-child(5){animation:wa .75s ease-in-out infinite .28s}
+.wv.on .wv-b:nth-child(6){animation:wa .75s ease-in-out infinite .21s}
+.wv.on .wv-b:nth-child(7){animation:wa .75s ease-in-out infinite .14s}
+.wv.on .wv-b:nth-child(8){animation:wa .75s ease-in-out infinite .07s}
+.wv.on .wv-b:nth-child(9){animation:wa .75s ease-in-out infinite .035s}
+.wv.on .wv-b:nth-child(10){animation:wa .75s ease-in-out infinite .12s}
+.wv.on .wv-b:nth-child(11){animation:wa .75s ease-in-out infinite .25s}
+.wv.on .wv-b:nth-child(12){animation:wa .75s ease-in-out infinite .36s}
+@keyframes wa{0%,100%{height:3px;opacity:.4}50%{height:26px;opacity:1}}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--c-text-3);transition:var(--ease)}
+.sdot.on{background:var(--c-cyan);box-shadow:0 0 10px rgba(99,179,237,.55);animation:bl 1s ease-in-out infinite}
+.sdot.tr{background:var(--c-indigo);box-shadow:0 0 10px rgba(129,140,248,.55);animation:bl .55s ease-in-out infinite}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.2}}
+.lang-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;background:rgba(129,140,248,.1);border:1px solid rgba(129,140,248,.28);font-size:12px;color:var(--c-indigo);font-weight:600}
+
+/* Mode badge */
+.mode-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.25);font-size:11px;color:var(--c-green);font-weight:600;cursor:pointer;transition:var(--ease)}
+.mode-badge:hover{background:rgba(52,211,153,.15)}
+
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:680px){.panels{grid-template-columns:1fr}}
+.panel{padding:22px;position:relative;overflow:hidden;min-height:190px;display:flex;flex-direction:column;gap:12px}
+.panel::before{content:'';position:absolute;top:0;left:0;right:0;height:2.5px;border-radius:var(--r-lg) var(--r-lg) 0 0}
+.panel-orig::before{background:linear-gradient(90deg,var(--c-indigo),transparent)}
+.panel-tran::before{background:linear-gradient(90deg,var(--c-cyan),transparent)}
+.panel-hd{display:flex;align-items:center;justify-content:space-between}
+.panel-lbl{font-family:var(--font-d);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--c-text-3)}
+.panel-acts{display:flex;gap:5px;align-items:center}
+.cbtn{width:26px;height:26px;border-radius:6px;border:1px solid var(--c-border);background:var(--c-card);color:var(--c-text-2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;transition:var(--ease)}
+.cbtn:hover{color:var(--c-cyan);border-color:var(--c-border-a)}
+.panel-txt{flex:1;font-size:14.5px;line-height:1.75;color:var(--c-text-1);overflow-y:auto;max-height:200px;word-break:break-word;scrollbar-width:thin;scrollbar-color:var(--c-border) transparent}
+.panel-txt::-webkit-scrollbar{width:3px}
+.panel-txt::-webkit-scrollbar-thumb{background:var(--c-border);border-radius:3px}
+.panel-txt.dim{color:var(--c-text-2);font-style:italic}
+.ph{color:var(--c-text-3);font-size:13px;font-style:italic}
+.tdots{display:none;gap:3px;align-items:center}
+.tdots.on{display:flex}
+.tdots span{width:5px;height:5px;border-radius:50%;background:var(--c-cyan)}
+.tdots span:nth-child(1){animation:dp .9s ease-in-out infinite 0s}
+.tdots span:nth-child(2){animation:dp .9s ease-in-out infinite .2s}
+.tdots span:nth-child(3){animation:dp .9s ease-in-out infinite .4s}
+@keyframes dp{0%,60%,100%{transform:scale(.5);opacity:.25}30%{transform:scale(1.3);opacity:1}}
+
+/* TOOLBAR */
+.tbar{display:flex;align-items:center;justify-content:space-between;padding:14px 22px;flex-wrap:wrap;gap:10px}
+.tbar-l,.tbar-r{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.tbtn{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:var(--r-sm);border:1px solid var(--c-border);background:var(--c-card);color:var(--c-text-2);font-size:13px;font-family:var(--font-b);font-weight:500;cursor:pointer;transition:var(--ease)}
+.tbtn:hover{border-color:var(--c-border-a);color:var(--c-text-1)}
+.tbtn-speak{color:var(--c-cyan);border-color:rgba(99,179,237,.2)}
+.tbtn-speak:hover{background:rgba(99,179,237,.06)}
+
+/* TTS toggle ON state */
+.tts-toggle.on{color:var(--c-green);border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.07)}
+.tts-toggle.off{color:var(--c-red);border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.07)}
+
+/* tbtn select */
+.tbtn select{background:transparent;border:none;color:inherit;font-size:12px;font-family:var(--font-b);cursor:pointer;outline:none}
+[data-theme=light] .tbtn select option{background:#fff;color:#000}
+[data-theme=dark] .tbtn select option{background:#0D1221;color:#EEF2FF}
+
+/* FOOTER */
+.ftr{padding:18px 24px;border-top:1px solid var(--c-border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.ftr-s{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--c-text-3)}
+.ftr-c{font-size:11px;color:var(--c-text-3)}
+
+/* OVERLAY */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+.overlay.on{opacity:1;visibility:visible}
+.modal{width:100%;max-width:460px;max-height:90vh;overflow-y:auto;padding:36px;position:relative;transform:scale(.95) translateY(10px);transition:transform .32s cubic-bezier(.34,1.56,.64,1);scrollbar-width:thin;scrollbar-color:var(--c-border) transparent}
+.modal::-webkit-scrollbar{width:3px}
+.modal::-webkit-scrollbar-thumb{background:var(--c-border);border-radius:3px}
+.overlay.on .modal{transform:scale(1) translateY(0)}
+.mclose{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;border:1px solid var(--c-border);background:var(--c-card);color:var(--c-text-2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:17px;line-height:1;transition:var(--ease)}
+.mclose:hover{color:var(--c-text-1);border-color:var(--c-border-a)}
+.mi{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:18px}
+.mi-cyan{background:rgba(99,179,237,.1);border:1px solid rgba(99,179,237,.2)}
+.mi-violet{background:rgba(129,140,248,.1);border:1px solid rgba(129,140,248,.2)}
+.mi-amber{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.2)}
+.mi-green{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.2)}
+.mt{font-family:var(--font-d);font-size:21px;font-weight:800;letter-spacing:-.4px;margin-bottom:6px}
+.ms{font-size:14px;color:var(--c-text-2);line-height:1.6;margin-bottom:24px}
+.tabs{display:flex;background:var(--c-card);border:1px solid var(--c-border);border-radius:var(--r-sm);padding:3px;margin-bottom:22px}
+.tab{flex:1;padding:7px;border-radius:6px;border:none;background:transparent;color:var(--c-text-2);font-family:var(--font-b);font-size:13px;font-weight:500;cursor:pointer;transition:var(--ease)}
+.tab.on{background:var(--grad-a);color:#000;font-weight:700}
+.fg{margin-bottom:16px}
+.fl{display:block;font-size:12px;font-weight:600;color:var(--c-text-2);margin-bottom:7px;letter-spacing:.3px}
+.fi{width:100%;padding:11px 14px;border-radius:var(--r-sm);border:1px solid var(--c-border);background:rgba(255,255,255,.03);color:var(--c-text-1);font-family:var(--font-b);font-size:14px;transition:var(--ease);outline:none}
+.fi:focus{border-color:var(--c-cyan);background:rgba(99,179,237,.04);box-shadow:0 0 0 3px rgba(99,179,237,.08)}
+.fi::placeholder{color:var(--c-text-3)}
+textarea.fi{resize:vertical;min-height:80px;line-height:1.6}
+.fe{font-size:12px;color:var(--c-red);margin-top:5px;display:none}
+.ff{margin-top:20px;display:flex;flex-direction:column;gap:9px}
+.divider{height:1px;background:var(--c-border);margin:18px 0}
+.pin-inputs{display:flex;gap:10px;justify-content:center;margin:20px 0}
+.pin-digit{width:52px;height:64px;border-radius:var(--r-md);border:1.5px solid var(--c-border);background:rgba(255,255,255,.03);color:var(--c-text-1);font-family:var(--font-d);font-size:26px;font-weight:800;text-align:center;outline:none;transition:var(--ease);caret-color:transparent}
+.pin-digit:focus{border-color:var(--c-cyan);background:rgba(99,179,237,.05);box-shadow:0 0 0 3px rgba(99,179,237,.1)}
+.pin-digit.filled{border-color:var(--c-indigo);color:var(--c-indigo)}
+@media(max-width:400px){.pin-digit{width:42px;height:54px;font-size:22px}}
+.pay-amt{text-align:center;padding:22px 0 26px}
+.pay-num{font-family:var(--font-d);font-size:52px;font-weight:900;background:var(--grad-a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-3px;line-height:1}
+.pay-per{font-size:13px;color:var(--c-text-3);margin-top:3px}
+.pay-feats{display:flex;flex-direction:column;gap:7px;margin-bottom:24px}
+.pay-feat{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--c-text-2)}
+.pay-feat::before{content:'✓';width:18px;height:18px;border-radius:50%;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3);color:var(--c-green);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.bank-box{background:rgba(255,255,255,.03);border:1px solid var(--c-border);border-radius:var(--r-md);padding:18px;margin-bottom:18px}
+.bank-hdg{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--c-text-3);margin-bottom:14px}
+.bank-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--c-border);gap:8px}
+.bank-row:last-child{border-bottom:none}
+.bank-k{font-size:12px;color:var(--c-text-3);white-space:nowrap}
+.bank-v{font-size:12.5px;color:var(--c-text-1);font-weight:600;font-family:monospace;text-align:right;word-break:break-all}
+.wa-btn{width:100%;padding:13px;border-radius:var(--r-md);border:none;background:#25D366;color:#fff;font-weight:700;font-family:var(--font-b);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:var(--ease);margin-bottom:9px;letter-spacing:.2px}
+.wa-btn:hover{background:#1ebc59;transform:translateY(-1px);box-shadow:0 8px 20px rgba(37,211,102,.3)}
+
+/* ADMIN */
+.adm-trigger{position:fixed;top:50%;right:0;transform:translateY(-50%);z-index:200;width:32px;height:48px;border-radius:8px 0 0 8px;border:1px solid var(--c-border-a);border-right:none;background:rgba(99,179,237,0.08);color:var(--c-cyan);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;opacity:1;transition:var(--ease);backdrop-filter:blur(12px);box-shadow:-4px 0 18px rgba(99,179,237,0.12);}
+.adm-trigger:hover{background:rgba(99,179,237,0.18);border-color:var(--c-cyan);box-shadow:-4px 0 28px rgba(99,179,237,0.3);width:38px;}
+.admin-modal{max-width:720px}
+.adm-tabs{display:flex;gap:0;border-bottom:1px solid var(--c-border);margin-bottom:18px}
+.adm-tab{padding:9px 18px;border:none;background:none;color:var(--c-text-3);font-family:var(--font-b);font-size:13px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;transition:var(--ease);margin-bottom:-1px}
+.adm-tab.on{color:var(--c-cyan);border-bottom-color:var(--c-cyan)}
+.adm-tbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
+.adm-tbl th{text-align:left;padding:9px 11px;font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--c-text-3);border-bottom:1px solid var(--c-border)}
+.adm-tbl td{padding:11px;border-bottom:1px solid rgba(255,255,255,.03);color:var(--c-text-2);vertical-align:middle}
+.adm-tbl tr:last-child td{border-bottom:none}
+.adm-tbl tr:hover td{background:rgba(255,255,255,.015)}
+.pin-display{font-family:var(--font-d);font-size:28px;font-weight:800;letter-spacing:8px;background:var(--grad-a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;text-align:center;padding:18px;border:1px dashed var(--c-border-a);border-radius:var(--r-md);margin:18px 0;user-select:all;}
+
+/* AUTH GATE */
+#auth-gate{position:fixed;inset:0;z-index:500;background:var(--c-bg);display:flex;align-items:center;justify-content:center;padding:24px;transition:opacity .5s}
+#auth-gate.off{opacity:0;pointer-events:none;visibility:hidden}
+.auth-card{width:100%;max-width:400px;padding:42px 38px}
+.auth-logo{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:30px;gap:11px}
+.auth-orb{width:62px;height:62px;background:var(--grad-a);border-radius:17px;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 0 40px rgba(99,179,237,.3);animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.auth-name{font-family:var(--font-d);font-size:24px;font-weight:900;background:var(--grad-a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-.4px}
+.auth-tag{font-size:12px;color:var(--c-text-3)}
+.pin-info{background:rgba(99,179,237,.05);border:1px solid rgba(99,179,237,.15);border-radius:var(--r-md);padding:14px 16px;font-size:13px;color:var(--c-text-2);line-height:1.6;margin-bottom:18px;text-align:center}
+.pin-info strong{color:var(--c-cyan)}
+
+/* TOAST */
+.toasts{position:fixed;bottom:54px;right:18px;z-index:2000;display:flex;flex-direction:column;gap:7px}
+.toast{display:flex;align-items:center;gap:9px;padding:11px 17px;border-radius:var(--r-md);background:var(--c-surface);border:1px solid var(--c-border);font-size:13px;font-weight:500;animation:tin .3s cubic-bezier(.34,1.56,.64,1) forwards;max-width:310px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.toast.ok{border-color:rgba(52,211,153,.3);color:var(--c-green)}
+.toast.err{border-color:rgba(248,113,113,.3);color:var(--c-red)}
+.toast.inf{border-color:var(--c-border-a);color:var(--c-cyan)}
+@keyframes tin{from{opacity:0;transform:translateX(16px) scale(.95)}to{opacity:1;transform:translateX(0) scale(1)}}
+.blur-me{filter:blur(9px);pointer-events:none;user-select:none;transition:filter .5s}
+.spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,.2);border-top-color:currentColor;border-radius:50%;animation:sp .55s linear infinite;flex-shrink:0}
+@keyframes sp{to{transform:rotate(360deg)}}
+.fade-in{animation:fi .5s ease forwards;opacity:0}
+@keyframes fi{to{opacity:1}}
+.slide-up{animation:su .45s cubic-bezier(.34,1.2,.64,1) forwards;opacity:0}
+@keyframes su{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.d1{animation-delay:.08s}.d2{animation-delay:.16s}.d3{animation-delay:.24s}.d4{animation-delay:.32s}.d5{animation-delay:.4s}
+@media(max-width:580px){.main{padding:18px 14px 32px}.hero{padding:26px 16px}.modal{padding:26px 22px}.auth-card{padding:30px 22px}.hdr{padding:0 14px}.tbar{padding:11px 14px}.adm-trigger{width:28px;height:42px;font-size:14px}}
+</style>
+</head>
+<body>
+
+<!-- AUTH GATE -->
+<div id="auth-gate">
+  <div class="glass auth-card slide-up">
+    <div class="auth-logo">
+      <div class="auth-orb">🎙️</div>
+      <div class="auth-name">EmmLive AI</div>
+      <div class="auth-tag">Real-Time Speech Translator</div>
+    </div>
+    <div class="tabs" id="auth-mode-tabs">
+      <button class="tab on" onclick="switchAuthMode('pin')">Enter PIN</button>
+      <button class="tab" onclick="switchAuthMode('email')">Email Login</button>
+    </div>
+    <div id="pin-section">
+      <div class="pin-info">Enter the <strong>6-digit PIN</strong> provided by your administrator to access EmmLive AI.</div>
+      <div class="pin-inputs" id="pin-inputs">
+        <input class="pin-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" type="text" autocomplete="off" data-i="0"/>
+        <input class="pin-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" type="text" autocomplete="off" data-i="1"/>
+        <input class="pin-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" type="text" autocomplete="off" data-i="2"/>
+        <input class="pin-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" type="text" autocomplete="off" data-i="3"/>
+        <input class="pin-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" type="text" autocomplete="off" data-i="4"/>
+        <input class="pin-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" type="text" autocomplete="off" data-i="5"/>
+      </div>
+      <div id="pin-err" class="fe" style="display:none;text-align:center;margin-bottom:12px;"></div>
+      <button class="btn-grad btn-w100" id="pin-login-btn" onclick="handlePinLogin()"><span>Access App</span></button>
+      <p style="text-align:center;font-size:12px;color:var(--c-text-3);margin-top:14px;">Don't have a PIN? Contact your administrator.</p>
+    </div>
+    <div id="email-section" style="display:none;">
+      <div class="tabs">
+        <button class="tab on" onclick="switchSubTab('login')">Sign In</button>
+        <button class="tab" onclick="switchSubTab('signup')">Sign Up</button>
+      </div>
+      <div id="email-login">
+        <div class="fg"><label class="fl">Email</label><input type="email" id="lg-email" class="fi" placeholder="you@example.com"/></div>
+        <div class="fg"><label class="fl">Password</label><input type="password" id="lg-pass" class="fi" placeholder="••••••••"/></div>
+        <div id="lg-err" class="fe"></div>
+        <div class="ff"><button class="btn-grad btn-w100" id="lg-btn" onclick="handleLogin()"><span>Sign In</span></button></div>
+      </div>
+      <div id="email-signup" style="display:none;">
+        <div class="fg"><label class="fl">Email</label><input type="email" id="su-email" class="fi" placeholder="you@example.com"/></div>
+        <div class="fg"><label class="fl">Password</label><input type="password" id="su-pass" class="fi" placeholder="Min. 8 characters"/></div>
+        <div id="su-err" class="fe"></div>
+        <div class="ff"><button class="btn-grad btn-w100" id="su-btn" onclick="handleSignup()"><span>Create Account</span></button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app" id="app" style="display:none;">
+  <header class="hdr">
+    <div class="hdr-l">
+      <div class="logo-orb">🎙️</div>
+      <div>
+        <div class="logo-name">EmmLive AI</div>
+        <div class="logo-sub">Speech Translator</div>
+      </div>
+    </div>
+    <div class="hdr-r">
+      <div class="uses-pill" id="uses-pill"><b id="uses-num">40</b> uses left</div>
+      <div class="chip chip-free" id="status-chip"><div class="chip-dot"></div><span id="status-lbl">Free</span></div>
+      <button class="ibtn" onclick="toggleTheme()" id="theme-btn" title="Toggle theme">🌙</button>
+      <button class="pbtn" onclick="handleLogout()" id="logout-btn">Sign Out</button>
+    </div>
+  </header>
+
+  <main class="main" id="main-blur">
+    <div class="glass hero fade-in">
+      <h1 class="hero-title slide-up d1">Speak. Detect. <span>Translate.</span></h1>
+      <div class="lang-strip slide-up d2" id="lang-strip"></div>
+      <div class="mic-wrap slide-up d3">
+        <div class="mic-ring" id="r1"></div>
+        <div class="mic-ring" id="r2"></div>
+        <div class="mic-ring" id="r3"></div>
+        <button class="mic-btn" id="mic-btn" onclick="toggleListen()">
+          <span class="mic-icon" id="mic-icon">🎙️</span>
+        </button>
+      </div>
+      <div class="status-row slide-up d4">
+        <div class="wv" id="wv">
+          <div class="wv-b"></div><div class="wv-b"></div><div class="wv-b"></div>
+          <div class="wv-b"></div><div class="wv-b"></div><div class="wv-b"></div>
+          <div class="wv-b"></div><div class="wv-b"></div><div class="wv-b"></div>
+          <div class="wv-b"></div><div class="wv-b"></div><div class="wv-b"></div>
+        </div>
+        <span id="stat-txt">Choose language, then press mic</span>
+        <div class="sdot" id="sdot"></div>
+        <div class="lang-badge" id="lang-badge" style="display:none;">
+          <span id="badge-flag">🌐</span><span id="badge-name">Auto</span>
+        </div>
+        <!-- Mode indicator -->
+        <div class="mode-badge" id="mode-badge" onclick="cycleTransMode()" title="Click to switch mode">
+          <span id="mode-badge-icon">🧠</span><span id="mode-badge-lbl">Smart</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panels slide-up d3">
+      <div class="glass panel panel-orig">
+        <div class="panel-hd">
+          <span class="panel-lbl">Original Speech</span>
+          <div class="panel-acts"><button class="cbtn" onclick="cp('orig')" title="Copy">📋</button></div>
+        </div>
+        <div class="panel-txt" id="orig-txt"><span class="ph">🎙️ Speech will appear here…</span></div>
+      </div>
+      <div class="glass panel panel-tran">
+        <div class="panel-hd">
+          <span class="panel-lbl">English Translation</span>
+          <div class="panel-acts">
+            <div class="tdots" id="tdots"><span></span><span></span><span></span></div>
+            <button class="cbtn" onclick="cp('tran')" title="Copy">📋</button>
+          </div>
+        </div>
+        <div class="panel-txt" id="tran-txt"><span class="ph">🌐 Translation will appear here…</span></div>
+      </div>
+    </div>
+
+    <!-- TOOLBAR -->
+    <div class="glass-sm tbar slide-up d4">
+      <div class="tbar-l">
+        <button class="tbtn tbtn-speak" onclick="speakNow()">🔊 Speak Now</button>
+
+        <!-- TTS AUTO-SPEAK TOGGLE -->
+        <button class="tbtn tts-toggle on" id="tts-toggle-btn" onclick="toggleTTS()">
+          <span id="tts-icon">🔊</span>
+          <span id="tts-lbl">Voice On</span>
+        </button>
+
+        <!-- VOICE SPEED -->
+        <div class="tbtn" title="Playback speed">
+          <span style="font-size:11px;color:var(--c-text-3);">⚡</span>
+          <select id="tts-speed" onchange="updateTTSSpeed()" style="background:transparent;border:none;color:inherit;font-size:12px;font-family:var(--font-b);cursor:pointer;outline:none;">
+            <option value="0.7">Slow</option>
+            <option value="0.9" selected>Normal</option>
+            <option value="1.2">Fast</option>
+            <option value="1.5">Faster</option>
+          </select>
+        </div>
+
+        <button class="tbtn" onclick="dlTxt()">📥 Download</button>
+        <button class="tbtn" onclick="clearAll()">🗑️ Clear</button>
+      </div>
+      <div class="tbar-r">
+        <!-- TRANSLATION MODE -->
+        <div class="tbtn" title="Translation mode">
+          <span style="font-size:11px;color:var(--c-text-3);">Mode</span>
+          <select id="trans-mode" onchange="onTransModeChange()" style="background:transparent;border:none;color:var(--c-cyan);font-size:12px;font-family:var(--font-b);cursor:pointer;outline:none;font-weight:600;">
+            <option value="smart">🧠 Smart</option>
+            <option value="literal">📖 Literal</option>
+            <option value="music">🎵 Music</option>
+          </select>
+        </div>
+        <span style="font-size:12px;color:var(--c-text-3)" id="sess-info">Session ready</span>
+      </div>
+    </div>
+  </main>
+
+  <footer class="ftr">
+    <div class="ftr-s">
+      <div class="sdot" id="ftr-dot"></div>
+      <span id="ftr-txt">Ready</span>
+    </div>
+    <div class="ftr-c">EmmLive AI © UAE</div>
+  </footer>
+</div>
+
+<!-- PAYMENT MODAL -->
+<div class="overlay" id="pay-overlay">
+  <div class="glass modal">
+    <div class="mi mi-amber" style="margin:0 auto;">⭐</div>
+    <div class="pay-amt">
+      <div class="pay-num">$15</div>
+      <div class="pay-per">per month · Unlimited sessions</div>
+    </div>
+    <div class="pay-feats">
+      <div class="pay-feat">Unlimited translation sessions</div>
+      <div class="pay-feat">7 languages auto-detected</div>
+      <div class="pay-feat">Real-time English voice playback</div>
+      <div class="pay-feat">Download & copy transcripts</div>
+    </div>
+    <div class="bank-box">
+      <div class="bank-hdg">💳 Bank Transfer Details</div>
+      <div class="bank-row"><span class="bank-k">Account Name</span><div style="display:flex;align-items:center;gap:6px;"><span class="bank-v">TEMITOPE JOSEPH ALABI</span><button class="cbtn" onclick="cpv('TEMITOPE JOSEPH ALABI')">📋</button></div></div>
+      <div class="bank-row"><span class="bank-k">Bank</span><span class="bank-v">Dubai Islamic Bank</span></div>
+      <div class="bank-row"><span class="bank-k">IBAN</span><div style="display:flex;align-items:center;gap:6px;"><span class="bank-v">AE300240001580230164701</span><button class="cbtn" onclick="cpv('AE300240001580230164701')">📋</button></div></div>
+      <div class="bank-row"><span class="bank-k">Account No</span><div style="display:flex;align-items:center;gap:6px;"><span class="bank-v">001580230164701</span><button class="cbtn" onclick="cpv('001580230164701')">📋</button></div></div>
+      <div class="bank-row"><span class="bank-k">Amount</span><span class="bank-v" style="color:var(--c-green);">$15 USD</span></div>
+    </div>
+    <button class="wa-btn" onclick="openWA()">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+      Send Payment Proof via WhatsApp
+    </button>
+    <div class="fg">
+      <label class="fl">Or submit proof message</label>
+      <textarea class="fi" id="proof-msg" placeholder="Include transaction ref, name, date…"></textarea>
+    </div>
+    <button class="btn-grad btn-w100" onclick="submitProof()" id="proof-btn"><span>Submit & Await Approval</span></button>
+    <p id="proof-done" style="display:none;text-align:center;font-size:13px;color:var(--c-green);margin-top:12px;">✅ Proof submitted! Admin will approve shortly.</p>
+    <div id="renew-note" style="display:none;margin-top:14px;text-align:center;font-size:13px;color:var(--c-text-3);">Your subscription has expired. Renew above to continue.</div>
+  </div>
+</div>
+
+<!-- ADMIN MODAL -->
+<div class="overlay" id="adm-overlay">
+  <div class="glass modal admin-modal" style="max-width:700px;">
+    <button class="mclose" onclick="closeM('adm-overlay')">×</button>
+    <div id="adm-login">
+      <div class="mi mi-violet">🛡️</div>
+      <div class="mt">Admin Panel</div>
+      <div class="ms">Sign in with your admin credentials to manage PIN access and subscriptions.</div>
+      <div class="fg"><label class="fl">Admin Email</label><input type="email" id="adm-email" class="fi" placeholder="admin@emmlive.com"/></div>
+      <div class="fg"><label class="fl">Password</label><input type="password" id="adm-pass" class="fi" placeholder="••••••••"/></div>
+      <div id="adm-err" class="fe"></div>
+      <div class="ff"><button class="btn-grad btn-w100" onclick="handleAdminLogin()" id="adm-btn"><span>Access Admin Panel</span></button></div>
+    </div>
+    <div id="adm-dash" style="display:none;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+        <div>
+          <div class="mt" style="margin-bottom:2px;">Admin Dashboard</div>
+          <div style="font-size:13px;color:var(--c-text-2);">Generate PINs · Manage access</div>
+        </div>
+        <button class="btn-danger" onclick="adminLogout()">Sign Out</button>
+      </div>
+      <div class="adm-tabs">
+        <button class="adm-tab on" id="atab-pins" onclick="switchAdmTab('pins')">PIN Management</button>
+        <button class="adm-tab" id="atab-users" onclick="switchAdmTab('users')">Email Users</button>
+        <button class="adm-tab" id="atab-proofs" onclick="switchAdmTab('proofs')">Payment Proofs</button>
+      </div>
+      <div id="adm-pins">
+        <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:18px;">
+          <div class="fg" style="flex:1;min-width:180px;margin-bottom:0;">
+            <label class="fl">Label / User Name (optional)</label>
+            <input type="text" id="pin-label-input" class="fi" placeholder="e.g. Ahmed, user@mail.com"/>
+          </div>
+          <button class="btn-grad" onclick="generatePin()" id="gen-pin-btn" style="padding:11px 22px;white-space:nowrap;"><span>+ Generate PIN</span></button>
+        </div>
+        <div id="new-pin-section" style="display:none;margin-bottom:18px;">
+          <div style="font-size:13px;color:var(--c-text-2);margin-bottom:4px;text-align:center;">New PIN generated (share with user):</div>
+          <div class="pin-display" id="new-pin-display">——————</div>
+          <button class="btn-neutral btn-w100" onclick="cpv(document.getElementById('new-pin-display').textContent.replace(/\s/g,''))">📋 Copy PIN</button>
+        </div>
+        <button class="tbtn" onclick="loadPins()" style="margin-bottom:10px;">🔄 Refresh</button>
+        <div style="overflow-x:auto;">
+          <table class="adm-tbl" id="pins-tbl">
+            <thead><tr><th>Label</th><th>PIN</th><th>Created</th><th>Expires</th><th>Status</th><th>Uses</th><th>Actions</th></tr></thead>
+            <tbody id="pins-tbody"><tr><td colspan="7" style="text-align:center;padding:20px;color:var(--c-text-3);">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="adm-users" style="display:none;">
+        <button class="tbtn" onclick="loadUsers()" style="margin-bottom:10px;">🔄 Refresh</button>
+        <div style="overflow-x:auto;">
+          <table class="adm-tbl">
+            <thead><tr><th>User ID</th><th>Usage</th><th>Status</th><th>Expires</th><th>Actions</th></tr></thead>
+            <tbody id="users-tbody"><tr><td colspan="5" style="text-align:center;padding:20px;color:var(--c-text-3);">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="adm-proofs" style="display:none;">
+        <button class="tbtn" onclick="loadProofs()" style="margin-bottom:10px;">🔄 Refresh</button>
+        <div style="overflow-x:auto;">
+          <table class="adm-tbl">
+            <thead><tr><th>User</th><th>Message</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="proofs-tbody"><tr><td colspan="5" style="text-align:center;padding:20px;color:var(--c-text-3);">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button class="adm-trigger" onclick="openAdmin()" title="Admin Panel">⚙</button>
+<div class="toasts" id="toasts"></div>
+
+<script>
+/* ============================================================
+   CONFIG
+   ============================================================ */
+const SUPABASE_URL      = 'https://sqwrysarwfllduuipqmw.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNxd3J5c2Fyd2ZsbGR1dWlwcW13Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ0NzM3NzAsImV4cCI6MjA5MDA0OTc3MH0.iVWGscZx9KgYpIdapBOAcrIh7_KzOoBKEaI6D33kdjc';
+const ADMIN_EMAILS      = ['topealabi2009@gmail.com'];
+const FREE_LIMIT        = 40;
+const WA_LINK           = 'https://wa.me/971554314368?text=Hi%2C%20I%20have%20paid%20for%20EmmLive%20AI.%20Please%20find%20my%20proof.';
+const TRANS_API         = 'https://api.mymemory.translated.net/get';
+// Claude API — used for smart/music mode translation
+const CLAUDE_MODEL      = 'claude-sonnet-4-20250514';
+
+/* ============================================================
+   LANGUAGES
+   ============================================================ */
+const LANGS = [
+  {code:'ur-PK', name:'Urdu',    flag:'🇵🇰', api:'ur'},
+  {code:'ar-SA', name:'Arabic',  flag:'🇸🇦', api:'ar'},
+  {code:'fil-PH',name:'Tagalog', flag:'🇵🇭', api:'tl'},
+  {code:'ne-NP', name:'Nepali',  flag:'🇳🇵', api:'ne'},
+  {code:'my-MM', name:'Burmese', flag:'🇲🇲', api:'my'},
+  {code:'yo',    name:'Yoruba',  flag:'🇳🇬', api:'yo'},
+  {code:'fr-FR', name:'French',  flag:'🇫🇷', api:'fr'},
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let sb          = null;
+let me          = null;
+let pinSession  = null;
+let usage       = null;
+let recog       = null;
+let listening   = false;
+let selLang     = LANGS[1];
+let transcript  = '';
+let translation = '';
+let tQueue      = [];
+let translating = false;
+let dark        = true;
+let admIn       = false;
+let pollTimer   = null;
+let ttsEnabled  = true;
+let ttsSpeed    = 0.9;
+let transMode   = 'smart'; // 'smart' | 'literal' | 'music'
+// Sentence buffer — accumulate full sentences before translating
+let sentBuffer  = '';
+let sentTimer   = null;
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', async () => {
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  buildLangStrip();
+  initPinInputs();
+
+  const savedPin = localStorage.getItem('emmlive_pin_id');
+  if (savedPin) {
+    const pinRow = await fetchPinById(savedPin);
+    if (pinRow && pinRow.is_active && !isPinExpired(pinRow)) {
+      pinSession = pinRow;
+      await startAppWithPin();
+      return;
+    } else {
+      localStorage.removeItem('emmlive_pin_id');
+    }
+  }
+
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) { me = session.user; await initApp(); return; }
+
+  sb.auth.onAuthStateChange(async (ev, session) => {
+    if (ev === 'SIGNED_IN' && session) { me = session.user; await initApp(); }
+    else if (ev === 'SIGNED_OUT' && !pinSession) { me = null; usage = null; showGate(); }
+  });
+
+  initRecog();
+});
+
+/* ============================================================
+   TTS TOGGLE
+   ============================================================ */
+function toggleTTS() {
+  ttsEnabled = !ttsEnabled;
+  const btn  = document.getElementById('tts-toggle-btn');
+  const icon = document.getElementById('tts-icon');
+  const lbl  = document.getElementById('tts-lbl');
+  btn.className = 'tbtn tts-toggle ' + (ttsEnabled ? 'on' : 'off');
+  icon.textContent = ttsEnabled ? '🔊' : '🔇';
+  lbl.textContent  = ttsEnabled ? 'Voice On' : 'Voice Off';
+  if (!ttsEnabled) window.speechSynthesis && window.speechSynthesis.cancel();
+  toast(ttsEnabled ? '🔊 Voice playback ON' : '🔇 Voice playback OFF', 'inf');
+}
+
+function updateTTSSpeed() {
+  ttsSpeed = parseFloat(document.getElementById('tts-speed').value);
+}
+
+/* ============================================================
+   TRANSLATION MODE
+   ============================================================ */
+function onTransModeChange() {
+  transMode = document.getElementById('trans-mode').value;
+  updateModeBadge();
+  const hints = {
+    smart:   '🧠 Smart mode — context-aware, natural English',
+    literal: '📖 Literal mode — word-for-word exact translation',
+    music:   '🎵 Music mode — captures lyrics & melody phrasing'
+  };
+  toast(hints[transMode], 'inf');
+  // In music mode, set recognition to be more tolerant
+  if (recog) {
+    recog.interimResults = transMode === 'music';
+    recog.maxAlternatives = transMode === 'music' ? 3 : 1;
+  }
+}
+
+function cycleTransMode() {
+  const modes = ['smart','literal','music'];
+  const idx   = modes.indexOf(transMode);
+  transMode   = modes[(idx + 1) % modes.length];
+  document.getElementById('trans-mode').value = transMode;
+  onTransModeChange();
+}
+
+function updateModeBadge() {
+  const icons = { smart:'🧠', literal:'📖', music:'🎵' };
+  const lbls  = { smart:'Smart', literal:'Literal', music:'Music' };
+  document.getElementById('mode-badge-icon').textContent = icons[transMode];
+  document.getElementById('mode-badge-lbl').textContent  = lbls[transMode];
+}
+
+/* ============================================================
+   PIN INPUT WIRING
+   ============================================================ */
+function initPinInputs() {
+  const inputs = document.querySelectorAll('.pin-digit');
+  inputs.forEach((inp, i) => {
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Backspace') {
+        if (!inp.value && i > 0) { inputs[i-1].focus(); inputs[i-1].value = ''; inputs[i-1].classList.remove('filled'); }
+        else { inp.value = ''; inp.classList.remove('filled'); }
+        e.preventDefault();
+      } else if (e.key === 'Enter') { handlePinLogin(); }
+      else if (e.key === 'ArrowLeft' && i > 0) inputs[i-1].focus();
+      else if (e.key === 'ArrowRight' && i < inputs.length-1) inputs[i+1].focus();
+    });
+    inp.addEventListener('input', e => {
+      const v = e.target.value.replace(/\D/g,'').slice(-1);
+      inp.value = v;
+      if (v) { inp.classList.add('filled'); if (i < inputs.length-1) inputs[i+1].focus(); }
+      else inp.classList.remove('filled');
+    });
+    inp.addEventListener('paste', e => {
+      e.preventDefault();
+      const text = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g,'').slice(0,6);
+      inputs.forEach((d, j) => { d.value = text[j] || ''; d.classList.toggle('filled', !!d.value); });
+      inputs[Math.min(text.length, 5)].focus();
+    });
+  });
+}
+
+function getPinValue() {
+  return Array.from(document.querySelectorAll('.pin-digit')).map(d => d.value).join('');
+}
+
+/* ============================================================
+   PIN LOGIN
+   ============================================================ */
+async function handlePinLogin() {
+  const pin   = getPinValue();
+  const errEl = document.getElementById('pin-err');
+  errEl.style.display = 'none';
+  if (pin.length !== 6) { errEl.textContent = 'Please enter all 6 digits.'; errEl.style.display = 'block'; return; }
+  const btn = document.getElementById('pin-login-btn');
+  setLoad(btn, true);
+  try {
+    const { data, error } = await sb.from('user_pins').select('*').eq('pin', pin).eq('is_active', true).single();
+    if (error || !data) { errEl.textContent = 'Invalid PIN. Please check with your administrator.'; errEl.style.display = 'block'; setLoad(btn, false); return; }
+    if (isPinExpired(data)) { errEl.textContent = 'This PIN has expired. Contact your administrator to renew.'; errEl.style.display = 'block'; setLoad(btn, false); return; }
+    pinSession = data;
+    localStorage.setItem('emmlive_pin_id', data.id);
+    setLoad(btn, false);
+    await startAppWithPin();
+  } catch(e) {
+    errEl.textContent = 'Error: ' + e.message;
+    errEl.style.display = 'block';
+    setLoad(btn, false);
+  }
+}
+
+function isPinExpired(pinRow) {
+  if (!pinRow.expires_at) return false;
+  return new Date(pinRow.expires_at) < new Date();
+}
+
+async function fetchPinById(id) {
+  const { data } = await sb.from('user_pins').select('*').eq('id', id).single();
+  return data;
+}
+
+async function startAppWithPin() {
+  hideGate(); showApp(); updateUIPin(); initRecog();
+  toast('Welcome! PIN access active.', 'ok');
+}
+
+/* ============================================================
+   EMAIL AUTH
+   ============================================================ */
+function switchAuthMode(mode) {
+  document.querySelectorAll('#auth-mode-tabs .tab').forEach((t,i) => t.classList.toggle('on', (i===0&&mode==='pin')||(i===1&&mode==='email')));
+  document.getElementById('pin-section').style.display   = mode==='pin'   ? 'block' : 'none';
+  document.getElementById('email-section').style.display = mode==='email' ? 'block' : 'none';
+}
+
+function switchSubTab(tab) {
+  document.querySelectorAll('#email-section > .tabs > .tab').forEach((t,i) => t.classList.toggle('on',(i===0&&tab==='login')||(i===1&&tab==='signup')));
+  document.getElementById('email-login').style.display  = tab==='login'  ? 'block' : 'none';
+  document.getElementById('email-signup').style.display = tab==='signup' ? 'block' : 'none';
+}
+
+async function handleLogin() {
+  const email = document.getElementById('lg-email').value.trim();
+  const pass  = document.getElementById('lg-pass').value;
+  const err   = document.getElementById('lg-err');
+  err.style.display = 'none';
+  if (!email || !pass) { err.textContent = 'Fill all fields.'; err.style.display = 'block'; return; }
+  const btn = document.getElementById('lg-btn');
+  setLoad(btn, true);
+  const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+  setLoad(btn, false);
+  if (error) { err.textContent = error.message; err.style.display = 'block'; }
+}
+
+async function handleSignup() {
+  const email = document.getElementById('su-email').value.trim();
+  const pass  = document.getElementById('su-pass').value;
+  const err   = document.getElementById('su-err');
+  err.style.display = 'none';
+  if (!email || !pass) { err.textContent = 'Fill all fields.'; err.style.display = 'block'; return; }
+  if (pass.length < 8) { err.textContent = 'Password min. 8 chars.'; err.style.display = 'block'; return; }
+  const btn = document.getElementById('su-btn');
+  setLoad(btn, true);
+  const { error } = await sb.auth.signUp({ email, password: pass });
+  setLoad(btn, false);
+  if (error) { err.textContent = error.message; err.style.display = 'block'; }
+  else { toast('Account created! Check email.', 'ok'); switchSubTab('login'); }
+}
+
+/* ============================================================
+   APP INIT
+   ============================================================ */
+async function initApp() {
+  await loadOrCreateUsage();
+  updateUI();
+  hideGate();
+  showApp();
+  initRecog();
+}
+
+async function loadOrCreateUsage() {
+  if (!me) return;
+  const { data, error } = await sb.from('users_usage').select('*').eq('user_id', me.id).single();
+  if (error && error.code === 'PGRST116') {
+    const { data: nd } = await sb.from('users_usage').insert({ user_id: me.id, usage_count: 0, subscription_status: 'free' }).select().single();
+    usage = nd;
+  } else { usage = data; }
+}
+
+function updateUI() {
+  const row = usage;
+  if (!row) return;
+  const paid      = row.subscription_status === 'paid';
+  const remaining = Math.max(0, FREE_LIMIT - row.usage_count);
+  document.getElementById('status-chip').className = 'chip ' + (paid ? 'chip-paid' : 'chip-free');
+  document.getElementById('status-lbl').textContent = paid ? 'Premium ✓' : 'Free';
+  document.getElementById('uses-num').textContent   = remaining;
+  document.getElementById('uses-pill').style.display = paid ? 'none' : '';
+  if (!paid && row.usage_count >= FREE_LIMIT) lockApp();
+  else unlockApp();
+}
+
+function updateUIPin() {
+  const row = pinSession;
+  if (!row) return;
+  const paid = row.subscription_status === 'paid';
+  document.getElementById('status-chip').className    = 'chip ' + (paid ? 'chip-paid' : 'chip-free');
+  document.getElementById('status-lbl').textContent   = paid ? 'Premium ✓' : 'PIN Access';
+  document.getElementById('uses-pill').style.display  = 'none';
+  document.getElementById('logout-btn').textContent   = 'Sign Out';
+  if (!paid && isPinExpired(row)) { lockApp(); }
+  else unlockApp();
+}
+
+function lockApp()   { document.getElementById('main-blur').classList.add('blur-me'); openM('pay-overlay'); }
+function unlockApp() { document.getElementById('main-blur').classList.remove('blur-me'); }
+
+/* ============================================================
+   SPEECH RECOGNITION
+   ============================================================ */
+function initRecog() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('Speech Recognition requires Chrome.', 'err'); return; }
+  recog = new SR();
+  recog.continuous      = true;
+  recog.interimResults  = true;
+  recog.maxAlternatives = 1;
+  recog.lang            = selLang.code;
+
+  recog.onstart = () => { listening = true; setListenUI(true); };
+
+  recog.onresult = (ev) => {
+    let interim = '', final = '';
+
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      // In music mode, pick best alternative (highest confidence)
+      let best = ev.results[i][0];
+      if (transMode === 'music') {
+        for (let a = 0; a < ev.results[i].length; a++) {
+          if (ev.results[i][a].confidence > best.confidence) best = ev.results[i][a];
+        }
+      }
+      ev.results[i].isFinal ? (final += best.transcript + ' ') : (interim += best.transcript);
+    }
+
+    if (final) {
+      transcript += final;
+      renderOrig(transcript, false);
+      // Buffer sentences — translate only when we have a complete thought
+      sentBuffer += ' ' + final.trim();
+      clearTimeout(sentTimer);
+      // If ends with sentence-ending punctuation or is long enough, translate now
+      if (/[.!?।؟\n]/.test(final) || sentBuffer.trim().split(/\s+/).length >= 8) {
+        const toTrans = sentBuffer.trim();
+        sentBuffer = '';
+        enqueue(toTrans);
+      } else {
+        // Wait 1.2s for more text before translating (captures full sentences)
+        sentTimer = setTimeout(() => {
+          if (sentBuffer.trim()) {
+            const toTrans = sentBuffer.trim();
+            sentBuffer = '';
+            enqueue(toTrans);
+          }
+        }, 1200);
+      }
+    } else if (interim) {
+      renderOrig(transcript + interim, true);
+    }
+  };
+
+  recog.onerror = ev => {
+    if (ev.error === 'not-allowed') toast('Microphone blocked. Allow access.', 'err');
+    else if (ev.error !== 'no-speech') toast('Speech error: ' + ev.error, 'err');
+    listening = false; setListenUI(false);
+  };
+
+  recog.onend = () => { if (listening) { try { recog.start(); } catch(e){} } else setListenUI(false); };
+}
+
+async function toggleListen() {
+  if (pinSession) {
+    if (!pinSession.is_active) { toast('PIN revoked. Contact admin.', 'err'); return; }
+    if (isPinExpired(pinSession)) { lockApp(); return; }
+  } else {
+    await loadOrCreateUsage();
+    const paid = usage && usage.subscription_status === 'paid';
+    if (!paid && usage && usage.usage_count >= FREE_LIMIT) { lockApp(); return; }
+  }
+  if (!recog) { toast('Speech Recognition unavailable.', 'err'); return; }
+  listening ? stopListen() : startListen();
+}
+
+async function startListen() {
+  recog.lang = selLang.code;
+  // Music mode: set continuous & high interimResults sensitivity
+  recog.interimResults = true;
+  recog.start();
+  updateBadge(selLang);
+  if (!pinSession) await incUsage();
+  else await incPinUsage();
+}
+
+function stopListen() {
+  listening = false;
+  clearTimeout(sentTimer);
+  // Flush any remaining buffer
+  if (sentBuffer.trim()) { enqueue(sentBuffer.trim()); sentBuffer = ''; }
+  recog.stop();
+  setListenUI(false);
+  setStat('idle', 'Stopped. Press mic to listen again.');
+}
+
+async function incUsage() {
+  if (!usage) return;
+  const n = (usage.usage_count || 0) + 1;
+  const { data } = await sb.from('users_usage').update({ usage_count: n }).eq('user_id', me.id).select().single();
+  if (data) { usage = data; updateUI(); }
+}
+
+async function incPinUsage() {
+  if (!pinSession) return;
+  const n = (pinSession.usage_count || 0) + 1;
+  const { data } = await sb.from('user_pins').update({ usage_count: n }).eq('id', pinSession.id).select().single();
+  if (data) pinSession = data;
+}
+
+function setListenUI(on) {
+  const btn   = document.getElementById('mic-btn');
+  const icon  = document.getElementById('mic-icon');
+  const rings = ['r1','r2','r3'].map(id => document.getElementById(id));
+  const wv    = document.getElementById('wv');
+  btn.classList.toggle('on', on);
+  icon.textContent = on ? '⏹️' : '🎙️';
+  rings.forEach(r => r.classList.toggle('on', on));
+  wv.classList.toggle('on', on);
+  setStat(on ? 'on' : 'idle', on ? 'Listening…' : 'Ready — press mic to start');
+  document.getElementById('ftr-txt').textContent = on ? '🔴 Live translation active' : 'Ready';
+}
+
+function setStat(state, text) {
+  const dot = document.getElementById('sdot');
+  dot.className = 'sdot' + (state==='on' ? ' on' : state==='tr' ? ' tr' : '');
+  document.getElementById('stat-txt').textContent = text;
+}
+
+function updateBadge(lang) {
+  document.getElementById('badge-flag').textContent = lang.flag;
+  document.getElementById('badge-name').textContent = lang.name;
+  document.getElementById('lang-badge').style.display = 'inline-flex';
+}
+
+/* ============================================================
+   TRANSLATION ENGINE — Smart / Literal / Music
+   ============================================================ */
+function enqueue(text) { if (text && text.trim()) { tQueue.push(text.trim()); processQ(); } }
+
+async function processQ() {
+  if (translating || !tQueue.length) return;
+  translating = true;
+  document.getElementById('tdots').classList.add('on');
+  setStat('tr', 'Translating…');
+  const batch = tQueue.join(' '); tQueue = [];
+  try {
+    let t;
+    if (transMode === 'literal') {
+      // Word-for-word: use MyMemory (fast, strict)
+      t = await translateLiteral(batch, selLang.api);
+    } else {
+      // Smart / Music: use Claude API for contextual understanding
+      t = await translateSmart(batch, selLang, transMode);
+    }
+    translation += (translation ? ' ' : '') + t;
+    renderTran(translation);
+    if (ttsEnabled) speakText(t);
+  } catch(e) {
+    console.error(e);
+    // Fallback to literal if smart fails
+    try {
+      const fallback = await translateLiteral(batch, selLang.api);
+      translation += (translation ? ' ' : '') + fallback;
+      renderTran(translation);
+      if (ttsEnabled) speakText(fallback);
+    } catch(e2) {
+      toast('Translation failed. Check connection.', 'err');
+    }
+  } finally {
+    translating = false;
+    document.getElementById('tdots').classList.remove('on');
+    if (listening) setStat('on', 'Listening…'); else setStat('idle', 'Ready');
+    if (tQueue.length) processQ();
+  }
+}
+
+/* Literal: MyMemory API — fast word-for-word */
+async function translateLiteral(text, src) {
+  const r = await fetch(`${TRANS_API}?q=${encodeURIComponent(text)}&langpair=${src}|en`);
+  if (!r.ok) throw new Error('API ' + r.status);
+  const d = await r.json();
+  if (d.responseStatus === 200) return d.responseData.translatedText;
+  throw new Error(d.responseDetails);
+}
+
+/* Smart / Music: Claude API — contextual, nuanced, handles idioms & lyrics */
+async function translateSmart(text, lang, mode) {
+  const systemPrompts = {
+    smart: `You are an expert real-time speech translator. Your job is to translate spoken ${lang.name} into clear, natural, fluent English. 
+Rules:
+- Preserve exact meaning including idioms, slang, cultural expressions
+- Interpret context naturally — don't translate word-for-word if it sounds unnatural
+- Keep proper names and numbers as-is
+- If text is already English, clean it up and return it as-is
+- Return ONLY the translated English text, nothing else — no explanations, no quotes`,
+
+    music: `You are an expert music and lyrics translator. Your job is to translate ${lang.name} song lyrics, musical phrases, and poetic speech into English.
+Rules:
+- Preserve the rhythm, rhyme and poetic quality where possible
+- Capture emotional meaning over literal word meaning
+- Translate metaphors and artistic expressions naturally
+- If text sounds like a song lyric or poem, preserve that quality in English
+- Return ONLY the English translation — no explanations, no quotes, no labels`
+  };
+
+  const prompt = systemPrompts[mode] || systemPrompts.smart;
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: CLAUDE_MODEL,
+      max_tokens: 1000,
+      system: prompt,
+      messages: [{ role: 'user', content: text }]
+    })
+  });
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err.error?.message || 'Claude API error ' + response.status);
+  }
+
+  const data = await response.json();
+  const result = data.content?.map(b => b.text || '').join('').trim();
+  if (!result) throw new Error('Empty response from Claude');
+  return result;
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function renderOrig(text, dim) {
+  const el = document.getElementById('orig-txt');
+  el.textContent = text;
+  el.className = 'panel-txt' + (dim ? ' dim' : '');
+  el.scrollTop = el.scrollHeight;
+}
+
+function renderTran(text) {
+  const el = document.getElementById('tran-txt');
+  el.textContent = text;
+  el.className = 'panel-txt';
+  el.scrollTop = el.scrollHeight;
+}
+
+/* ============================================================
+   TTS — with toggle and speed
+   ============================================================ */
+function speakText(text) {
+  if (!text || !ttsEnabled || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u  = new SpeechSynthesisUtterance(text);
+  u.lang   = 'en-US';
+  u.rate   = ttsSpeed;
+  u.pitch  = transMode === 'music' ? 1.1 : 1.0; // slight higher pitch for music mode
+  window.speechSynthesis.speak(u);
+}
+
+function speakNow() {
+  if (translation) speakText(translation.split(' ').slice(-50).join(' ')); // speak last 50 words
+  else toast('Nothing to speak.', 'inf');
+}
+
+/* ============================================================
+   ACTIONS
+   ============================================================ */
+function cp(panel) {
+  const t = panel === 'orig' ? transcript : translation;
+  if (!t) { toast('Nothing to copy.', 'inf'); return; }
+  navigator.clipboard.writeText(t).then(() => toast('Copied!', 'ok'));
+}
+
+function cpv(val) { navigator.clipboard.writeText(val).then(() => toast('Copied!', 'ok')); }
+
+function dlTxt() {
+  if (!transcript && !translation) { toast('Nothing to download.', 'inf'); return; }
+  const modeLabel = { smart:'Smart (Contextual)', literal:'Literal (Word-for-Word)', music:'Music / Lyrics' };
+  const c = `EmmLive AI Transcript\n${'─'.repeat(38)}\nLanguage: ${selLang.name}\nMode: ${modeLabel[transMode]||transMode}\nDate: ${new Date().toLocaleString()}\n\n[Original]\n${transcript}\n\n[English Translation]\n${translation}`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([c],{type:'text/plain'}));
+  a.download = 'emmlive-' + Date.now() + '.txt';
+  a.click();
+  toast('Downloaded!', 'ok');
+}
+
+function clearAll() {
+  transcript = ''; translation = ''; sentBuffer = '';
+  clearTimeout(sentTimer);
+  document.getElementById('orig-txt').innerHTML  = '<span class="ph">🎙️ Speech will appear here…</span>';
+  document.getElementById('tran-txt').innerHTML  = '<span class="ph">🌐 Translation will appear here…</span>';
+  toast('Cleared.', 'inf');
+}
+
+/* ============================================================
+   PAYMENT
+   ============================================================ */
+function openWA() { window.open(WA_LINK, '_blank'); }
+
+async function submitProof() {
+  const msg = document.getElementById('proof-msg').value.trim();
+  if (!msg) { toast('Enter your proof message.', 'err'); return; }
+  const btn = document.getElementById('proof-btn');
+  setLoad(btn, true);
+  const uid  = me ? me.id : null;
+  const mail = me ? me.email : (pinSession ? 'PIN:' + pinSession.pin : '—');
+  const { error } = await sb.from('payment_proofs').insert({ user_id: uid, user_email: mail, proof_message: msg, approval_status: 'pending' });
+  setLoad(btn, false);
+  if (error) toast('Error: ' + error.message, 'err');
+  else {
+    document.getElementById('proof-done').style.display = 'block';
+    btn.style.display = 'none';
+    toast('Proof submitted!', 'ok');
+    startPollApproval();
+  }
+}
+
+function startPollApproval() {
+  if (pollTimer) return;
+  pollTimer = setInterval(async () => {
+    if (me) {
+      await loadOrCreateUsage();
+      if (usage && usage.subscription_status === 'paid') { clearInterval(pollTimer); pollTimer = null; updateUI(); toast('🎉 Subscription active!', 'ok'); closeM('pay-overlay'); }
+    }
+  }, 30000);
+}
+
+/* ============================================================
+   LANGUAGE STRIP
+   ============================================================ */
+function buildLangStrip() {
+  const c = document.getElementById('lang-strip');
+  LANGS.forEach((lang, i) => {
+    const b = document.createElement('button');
+    b.className = 'lchip' + (i===1 ? ' on' : '');
+    b.innerHTML = `<span class="lchip-flag">${lang.flag}</span><span>${lang.name}</span>`;
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.lchip').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      selLang = LANGS[i];
+      updateBadge(selLang);
+      if (recog) recog.lang = selLang.code;
+    });
+    c.appendChild(b);
+  });
+}
+
+/* ============================================================
+   THEME
+   ============================================================ */
+function toggleTheme() {
+  dark = !dark;
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.getElementById('theme-btn').textContent = dark ? '🌙' : '☀️';
+}
+
+/* ============================================================
+   AUTH HELPERS
+   ============================================================ */
+function hideGate() { const g = document.getElementById('auth-gate'); g.classList.add('off'); setTimeout(()=>{ g.style.display='none'; }, 500); }
+function showGate() { const g = document.getElementById('auth-gate'); g.style.display='flex'; g.classList.remove('off'); document.getElementById('app').style.display='none'; }
+function showApp()  { document.getElementById('app').style.display='flex'; }
+
+async function handleLogout() {
+  if (listening) stopListen();
+  if (pinSession) { localStorage.removeItem('emmlive_pin_id'); pinSession = null; }
+  if (me) await sb.auth.signOut();
+  me = null; usage = null;
+  showGate();
+}
+
+/* ============================================================
+   ADMIN
+   ============================================================ */
+function openAdmin() { openM('adm-overlay'); if (admIn) showAdmDash(); }
+
+async function handleAdminLogin() {
+  const email = document.getElementById('adm-email').value.trim();
+  const pass  = document.getElementById('adm-pass').value;
+  const err   = document.getElementById('adm-err');
+  err.style.display = 'none';
+  if (!ADMIN_EMAILS.includes(email)) { err.textContent = 'No admin access for this email.'; err.style.display = 'block'; return; }
+  const btn = document.getElementById('adm-btn');
+  setLoad(btn, true);
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+  setLoad(btn, false);
+  if (error) { err.textContent = error.message; err.style.display = 'block'; return; }
+  if (data.user && ADMIN_EMAILS.includes(data.user.email)) {
+    admIn = true; me = data.user; showAdmDash(); loadPins();
+  } else { err.textContent = 'Admin access denied.'; err.style.display = 'block'; }
+}
+
+function showAdmDash() { document.getElementById('adm-login').style.display='none'; document.getElementById('adm-dash').style.display='block'; }
+function adminLogout() { admIn=false; document.getElementById('adm-login').style.display='block'; document.getElementById('adm-dash').style.display='none'; }
+
+function switchAdmTab(tab) {
+  ['pins','users','proofs'].forEach(t => {
+    document.getElementById('atab-'+t).classList.toggle('on', t===tab);
+    document.getElementById('adm-'+t).style.display = t===tab ? 'block' : 'none';
+  });
+  if (tab==='users') loadUsers();
+  if (tab==='proofs') loadProofs();
+}
+
+function generatePinCode() { return String(Math.floor(100000 + Math.random() * 900000)); }
+
+async function generatePin() {
+  const label   = document.getElementById('pin-label-input').value.trim();
+  const pin     = generatePinCode();
+  const expires = new Date(); expires.setMonth(expires.getMonth() + 1);
+  const btn     = document.getElementById('gen-pin-btn');
+  setLoad(btn, true);
+  const { data, error } = await sb.from('user_pins').insert({ pin, label: label || null, is_active: true, usage_count: 0, subscription_status: 'paid', expires_at: expires.toISOString() }).select().single();
+  setLoad(btn, false);
+  if (error) { toast('Error: ' + error.message, 'err'); return; }
+  document.getElementById('new-pin-section').style.display = 'block';
+  document.getElementById('new-pin-display').textContent = pin;
+  document.getElementById('pin-label-input').value = '';
+  toast('PIN generated!', 'ok');
+  loadPins();
+}
+
+async function loadPins() {
+  const tbody = document.getElementById('pins-tbody');
+  tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--c-text-3);">Loading…</td></tr>';
+  const { data, error } = await sb.from('user_pins').select('*').order('created_at', { ascending: false });
+  if (error) { tbody.innerHTML = `<tr><td colspan="7" style="color:var(--c-red);padding:16px;">${error.message}</td></tr>`; return; }
+  if (!data || !data.length) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--c-text-3);">No PINs generated yet.</td></tr>'; return; }
+  tbody.innerHTML = data.map(row => {
+    const exp     = row.expires_at ? new Date(row.expires_at).toLocaleDateString() : '—';
+    const expired = isPinExpired(row);
+    const statusColor = row.is_active && !expired ? 'var(--c-green)' : 'var(--c-red)';
+    const statusLabel = !row.is_active ? 'Revoked' : expired ? 'Expired' : 'Active';
+    return `<tr>
+      <td style="color:var(--c-text-1);">${row.label || '—'}</td>
+      <td style="font-family:monospace;letter-spacing:3px;color:var(--c-cyan);font-weight:700;">${row.pin}</td>
+      <td style="font-size:12px;">${new Date(row.created_at).toLocaleDateString()}</td>
+      <td style="font-size:12px;">${exp}</td>
+      <td style="color:${statusColor};font-weight:600;font-size:12px;">${statusLabel}</td>
+      <td style="font-size:12px;">${row.usage_count||0}</td>
+      <td><div style="display:flex;gap:5px;flex-wrap:wrap;">
+        <button class="btn-neutral" style="font-size:11px;padding:5px 8px;" onclick="cpv('${row.pin}')">📋</button>
+        ${row.is_active && !expired
+          ? `<button class="btn-danger" style="font-size:11px;padding:5px 8px;" onclick="revokePin('${row.id}')">Revoke</button>`
+          : `<button class="btn-success" style="font-size:11px;padding:5px 8px;" onclick="activatePin('${row.id}')">Activate</button>`}
+        <button class="btn-success" style="font-size:11px;padding:5px 8px;" onclick="renewPin('${row.id}')">+1mo</button>
+        <button class="btn-danger" style="font-size:11px;padding:5px 8px;" onclick="deletePin('${row.id}')">🗑</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+async function revokePin(id) {
+  const { error } = await sb.from('user_pins').update({ is_active: false }).eq('id', id);
+  if (error) toast('Error: '+error.message,'err'); else { toast('PIN revoked.','inf'); loadPins(); }
+}
+
+async function activatePin(id) {
+  const exp = new Date(); exp.setMonth(exp.getMonth()+1);
+  const { error } = await sb.from('user_pins').update({ is_active: true, expires_at: exp.toISOString() }).eq('id', id);
+  if (error) toast('Error: '+error.message,'err'); else { toast('PIN activated.','ok'); loadPins(); }
+}
+
+async function renewPin(id) {
+  const { data: row } = await sb.from('user_pins').select('expires_at').eq('id', id).single();
+  let base = row?.expires_at ? new Date(row.expires_at) : new Date();
+  if (base < new Date()) base = new Date();
+  base.setMonth(base.getMonth()+1);
+  const { error } = await sb.from('user_pins').update({ is_active: true, expires_at: base.toISOString() }).eq('id', id);
+  if (error) toast('Error: '+error.message,'err'); else { toast('PIN renewed.','ok'); loadPins(); }
+}
+
+async function deletePin(id) {
+  if (!confirm('Delete this PIN permanently?')) return;
+  const { error } = await sb.from('user_pins').delete().eq('id', id);
+  if (error) toast('Error: '+error.message,'err'); else { toast('PIN deleted.','inf'); loadPins(); }
+}
+
+async function loadUsers() {
+  const tbody = document.getElementById('users-tbody');
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--c-text-3);">Loading…</td></tr>';
+  const { data, error } = await sb.from('users_usage').select('*').order('created_at', { ascending: false });
+  if (error) { tbody.innerHTML = `<tr><td colspan="5" style="color:var(--c-red);padding:16px;">${error.message}</td></tr>`; return; }
+  if (!data?.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--c-text-3);">No email users yet.</td></tr>'; return; }
+  tbody.innerHTML = data.map(row => {
+    const paid = row.subscription_status === 'paid';
+    const exp  = row.subscription_expires_at ? new Date(row.subscription_expires_at).toLocaleDateString() : '—';
+    return `<tr>
+      <td style="font-size:11px;color:var(--c-text-2);font-family:monospace;">${row.user_id.slice(0,14)}…</td>
+      <td>${row.usage_count}/${paid ? '∞' : FREE_LIMIT}</td>
+      <td><span class="chip ${paid?'chip-paid':'chip-free'}" style="font-size:11px;">${paid?'Paid':'Free'}</span></td>
+      <td style="font-size:12px;">${exp}</td>
+      <td><div style="display:flex;gap:5px;flex-wrap:wrap;">
+        ${paid ? `<button class="btn-danger" style="font-size:11px;padding:5px 8px;" onclick="revokeUser('${row.user_id}')">Revoke</button>`
+               : `<button class="btn-success" style="font-size:11px;padding:5px 8px;" onclick="grantUser('${row.user_id}')">Grant</button>`}
+        <button class="btn-neutral" style="font-size:11px;padding:5px 8px;" onclick="resetUser('${row.user_id}')">Reset</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+async function grantUser(uid) {
+  const exp = new Date(); exp.setMonth(exp.getMonth()+1);
+  const { error } = await sb.from('users_usage').update({ subscription_status:'paid', subscription_expires_at:exp.toISOString() }).eq('user_id', uid);
+  if (error) toast('Error: '+error.message,'err'); else { toast('Granted!','ok'); loadUsers(); }
+}
+
+async function revokeUser(uid) {
+  const { error } = await sb.from('users_usage').update({ subscription_status:'free' }).eq('user_id', uid);
+  if (error) toast('Error: '+error.message,'err'); else { toast('Revoked.','inf'); loadUsers(); }
+}
+
+async function resetUser(uid) {
+  const { error } = await sb.from('users_usage').update({ usage_count:0 }).eq('user_id', uid);
+  if (error) toast('Error: '+error.message,'err'); else { toast('Usage reset.','ok'); loadUsers(); }
+}
+
+async function loadProofs() {
+  const tbody = document.getElementById('proofs-tbody');
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--c-text-3);">Loading…</td></tr>';
+  const { data, error } = await sb.from('payment_proofs').select('*').order('submitted_at', { ascending: false });
+  if (error) { tbody.innerHTML = `<tr><td colspan="5" style="color:var(--c-red);padding:16px;">${error.message}</td></tr>`; return; }
+  if (!data?.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--c-text-3);">No proofs submitted.</td></tr>'; return; }
+  tbody.innerHTML = data.map(row => {
+    const sc = row.approval_status==='approved' ? 'var(--c-green)' : row.approval_status==='rejected' ? 'var(--c-red)' : 'var(--c-amber)';
+    return `<tr>
+      <td style="font-size:12px;">${row.user_email||'—'}</td>
+      <td style="font-size:12px;color:var(--c-text-2);max-width:180px;">${(row.proof_message||'').slice(0,70)}…</td>
+      <td style="font-size:12px;">${new Date(row.submitted_at).toLocaleDateString()}</td>
+      <td style="color:${sc};font-weight:600;font-size:12px;">${row.approval_status}</td>
+      <td><div style="display:flex;gap:5px;">
+        ${row.approval_status!=='approved' ? `<button class="btn-success" style="font-size:11px;padding:5px 8px;" onclick="approveProof('${row.id}','${row.user_id||''}')">Approve</button>` : ''}
+        ${row.approval_status!=='rejected' ? `<button class="btn-danger" style="font-size:11px;padding:5px 8px;" onclick="rejectProof('${row.id}')">Reject</button>` : ''}
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+async function approveProof(pid, uid) {
+  await sb.from('payment_proofs').update({ approval_status:'approved' }).eq('id', pid);
+  if (uid) await grantUser(uid);
+  toast('Approved!','ok'); loadProofs();
+}
+
+async function rejectProof(pid) {
+  await sb.from('payment_proofs').update({ approval_status:'rejected' }).eq('id', pid);
+  toast('Rejected.','inf'); loadProofs();
+}
+
+function openM(id)  { document.getElementById(id).classList.add('on'); }
+function closeM(id) { document.getElementById(id).classList.remove('on'); }
+
+document.querySelectorAll('.overlay').forEach(ov => {
+  ov.addEventListener('click', function(e) {
+    if (e.target !== this) return;
+    if (this.id === 'pay-overlay') {
+      const locked    = usage && usage.usage_count >= FREE_LIMIT && usage.subscription_status !== 'paid';
+      const pinLocked = pinSession && isPinExpired(pinSession);
+      if (locked || pinLocked) return;
+    }
+    closeM(this.id);
+  });
+});
+
+function toast(msg, type='inf') {
+  const c = document.getElementById('toasts');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span>${type==='ok'?'✓':type==='err'?'✕':'ℹ'}</span><span>${msg}</span>`;
+  c.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(14px)'; t.style.transition='all .3s'; setTimeout(()=>t.remove(),300); }, 3500);
+}
+
+function setLoad(btn, loading) {
+  if (loading) { btn._orig = btn.innerHTML; btn.innerHTML = '<div class="spinner"></div>'; btn.disabled = true; }
+  else { btn.innerHTML = btn._orig || btn.innerHTML; btn.disabled = false; }
+}
+</script>
+</body>
+</html>
